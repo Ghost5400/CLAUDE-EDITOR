@@ -1,0 +1,70 @@
+{
+ "segs": [
+  {
+   "t": 0,
+   "src": 2.45,
+   "note": "okay so this is day 2 of using claude"
+  },
+  {
+   "t": 2.47,
+   "src": 6.58,
+   "note": "we have made a lot of changes"
+  },
+  {
+   "t": 3.83,
+   "src": 10.45,
+   "note": "this was the previous website ... new look"
+  },
+  {
+   "t": 8.12,
+   "src": 15.2,
+   "note": "a lot of problems, lagging too much"
+  },
+  {
+   "t": 11.47,
+   "src": 19.6,
+   "note": "load was very slow"
+  },
+  {
+   "t": 13.17,
+   "src": 21.74,
+   "note": "we have improved a lot"
+  },
+  {
+   "t": 14.17,
+   "src": 23.44,
+   "note": "my website was not loading well in (mobile)"
+  },
+  {
+   "t": 18.59,
+   "src": 27.86,
+   "note": "we also improved the UI UX design"
+  },
+  {
+   "t": 20.37,
+   "src": 34.26,
+   "note": "I am also thinking to switch from windows to linux"
+  },
+  {
+   "t": 23.09,
+   "src": 40.54,
+   "note": "it is helping me switch from windows to linux"
+  },
+  {
+   "t": 24.87,
+   "src": 42.4,
+   "note": "we will try switching within two days"
+  },
+  {
+   "t": 28.41,
+   "src": 46.64,
+   "note": "yeah thats what day 2 was about"
+  },
+  {
+   "t": 30.71,
+   "src": 49.4,
+   "note": "lets see how it goes"
+  }
+ ],
+ "dur": 31.73
+}

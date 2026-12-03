@@ -1,0 +1,338 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Day 2 Overlay</title>
+<style>
+@font-face{font-family:M;font-weight:800;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2)}
+@font-face{font-family:M;font-weight:900;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2)}
+@font-face{font-family:M;font-weight:900;font-style:italic;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-900-italic.woff2)}
+@font-face{font-family:Mono;font-weight:500;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2)}
+@font-face{font-family:Mono;font-weight:800;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2)}
+@font-face{font-family:DS;src:url(node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2)}
+@font-face{font-family:DS;font-style:italic;src:url(node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-italic.woff2)}
+@font-face{font-family:PF;font-weight:900;font-style:italic;src:url(node_modules/@fontsource/playfair-display/files/playfair-display-latin-900-italic.woff2)}
+@font-face{font-family:PF;font-weight:900;src:url(node_modules/@fontsource/playfair-display/files/playfair-display-latin-900-normal.woff2)}
+:root{
+  --cream:#F5ECDD; --paper:#EFE2CB; --ink:#1E1612; --mar:#8E1B1B; --mar2:#B3261E; --gold:#F0A020; --gold2:#FFC63A;
+  --org:#F7931E; --blue:#0A74DA; --term:#141210;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:1920px;background:transparent;overflow:hidden;font-family:M,sans-serif;color:#fff}
+#back,#front,#stage{position:absolute;inset:0}
+.abs{position:absolute}
+.full{position:absolute;inset:0}
+.hide{opacity:0;visibility:hidden}
+.cx{left:0;width:1080px;display:flex;justify-content:center}
+.mono{font-family:Mono,monospace}
+.serif{font-family:DS,serif}
+
+/* outline text: stroke drawn by ::before behind the fill */
+.st{position:relative;display:inline-block;z-index:0}
+.st::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:#000;-webkit-text-stroke:var(--sw,14px) #000;white-space:pre}
+
+/* paper backdrop for takeovers */
+.paperbg{background:
+  radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),
+  radial-gradient(ellipse at 80% 90%,rgba(142,27,27,.10),rgba(142,27,27,0) 55%),
+  linear-gradient(#F6EEDF,#EADBC1)}
+.paperbg::after{content:'';position:absolute;inset:0;opacity:.35;
+  background-image:linear-gradient(rgba(30,22,18,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(30,22,18,.06) 1px,transparent 1px);background-size:54px 54px}
+.rule{position:absolute;left:60px;right:60px;height:3px;background:var(--ink)}
+.kicker{font-family:Mono;font-weight:800;font-size:28px;letter-spacing:6px;color:var(--ink)}
+
+/* ---------- fx ---------- */
+#dim{background:#0b0807;opacity:0}
+#vig{background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 38%,rgba(0,0,0,.8) 100%);opacity:0}
+#flash{background:#fff;opacity:0}
+#flashG{background:var(--gold2);opacity:0;mix-blend-mode:screen}
+.burst{position:absolute;left:0;top:0;width:1080px;height:1080px;opacity:0}
+#glitch{opacity:0}
+#glitch i{position:absolute;left:0;width:1080px;display:block;mix-blend-mode:screen}
+
+/* ---------- persistent chrome ---------- */
+#prog{left:0;top:0;height:10px;width:1080px;background:rgba(0,0,0,.25)}
+#progF{height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transform-origin:0 50%;transform:scaleX(0)}
+#dayChip{left:44px;top:70px;display:flex;align-items:center;gap:14px;background:var(--mar);color:#fff;border:3px solid var(--gold2);
+  padding:10px 22px 10px 16px;border-radius:999px;font-family:Mono;font-weight:800;font-size:30px;letter-spacing:2px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+#dayChip .dt{width:16px;height:16px;border-radius:50%;background:var(--gold2)}
+
+/* ---------- captions ---------- */
+#cap{position:absolute;left:40px;width:1000px;top:1430px;height:230px;filter:drop-shadow(0 8px 0 rgba(0,0,0,.4))}
+.page{position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:0 22px;opacity:0;visibility:hidden}
+.w{font-weight:900;font-size:80px;line-height:1.1;text-transform:uppercase;letter-spacing:-1px;opacity:0;white-space:pre}
+.w.kw{font-variant-numeric:lining-nums;font-family:PF,serif;font-style:italic;text-transform:none;font-size:110px;letter-spacing:-2px;line-height:1}
+.c-g{color:var(--gold2)} .c-r{color:#FF5A4E} .c-w{color:#fff}
+.w.kw.c-m{color:#fff}
+.w.kw.box{padding:0 18px 6px;background:var(--mar);border-radius:14px;transform-origin:50% 60%}
+.w.kw.box::before{display:none}
+
+/* ---------- browser mockup ---------- */
+.browser{position:absolute;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 30px 60px rgba(30,22,18,.35),0 0 0 3px var(--ink)}
+.browser .bar{height:56px;background:#EDE6DA;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:3px solid var(--ink)}
+.browser .bar i{width:16px;height:16px;border-radius:50%;background:#e0584f;display:block}
+.browser .bar i:nth-child(2){background:#f1b33b} .browser .bar i:nth-child(3){background:#5cc25b}
+.browser .bar .url{margin-left:14px;flex:1;height:34px;border-radius:999px;background:#fff;font-family:Mono;font-weight:500;font-size:20px;color:#555;display:flex;align-items:center;padding:0 18px}
+.browser .vp{position:absolute;left:0;right:0;top:59px;bottom:0;overflow:hidden;background:#fff}
+.browser .vp img{position:absolute;left:0;top:0;width:100%}
+.lbl{position:absolute;font-family:Mono;font-weight:800;font-size:34px;letter-spacing:5px;padding:12px 26px;color:#fff;border-radius:6px;white-space:nowrap}
+.lbl.m{background:var(--mar)} .lbl.g{background:var(--gold);color:var(--ink)}
+
+/* ---------- HOOK ---------- */
+#hook{opacity:0}
+#hkTop{top:230px;flex-direction:column;align-items:center;text-align:center}
+#hkDay{font-family:Mono;font-weight:800;font-size:30px;letter-spacing:8px;color:#fff;background:var(--mar);padding:10px 24px;border-radius:999px}
+#hkL1{font-family:DS;font-size:116px;line-height:.98;color:var(--ink);margin-top:34px;letter-spacing:-1px}
+#hkL2{font-family:DS;font-size:116px;line-height:.98;color:var(--ink);letter-spacing:-1px}
+#hkL3{font-family:PF;font-style:italic;font-weight:900;font-size:200px;line-height:1;color:var(--mar);margin-top:6px;letter-spacing:-4px;position:relative}
+#hkL3 span{color:var(--gold)}
+#hkUnder{position:absolute;left:8%;right:8%;bottom:6px;height:16px;background:var(--gold);transform-origin:0 50%;z-index:-1;border-radius:4px}
+#hkBrowser{left:50px;top:1010px;width:980px;height:526px}
+#hkOld,#hkNew{position:absolute;inset:0}
+#hkNew{clip-path:inset(0 100% 0 0)}
+#hkSpin{left:430px;top:150px;width:120px;height:120px;border-radius:50%;border:12px solid rgba(0,0,0,.15);border-top-color:var(--mar)}
+#hkLag{left:290px;top:300px;font-family:Mono;font-weight:800;font-size:32px;color:var(--mar);background:#fff;padding:8px 18px;border:3px solid var(--mar)}
+#hkSealOld{left:640px;top:780px;width:280px;opacity:0}
+#hkLblOld{left:80px;top:965px}
+#hkLblNew{left:80px;top:965px}
+#hkSeal{left:800px;top:900px;width:240px}
+#hkSlash{left:50px;top:1010px;width:980px;height:526px;background:linear-gradient(100deg,transparent 46%,var(--gold2) 47%,#fff 50%,var(--gold2) 53%,transparent 54%);opacity:0;mix-blend-mode:screen}
+
+/* ---------- BEFORE / AFTER ---------- */
+#ba{opacity:0;visibility:hidden}
+#baHead{top:140px;flex-direction:column;align-items:center}
+#baTitle{font-family:DS;font-size:120px;color:var(--ink);line-height:1;letter-spacing:-2px}
+#baTitle em{font-family:PF;font-weight:900;color:var(--mar)}
+#baBrowser{left:70px;top:430px;width:940px;height:960px}
+#baOldImg{filter:saturate(.75)}
+#baNewWrap{position:absolute;inset:0;clip-path:inset(0 0 0 100%)}
+#baWipe{position:absolute;top:0;bottom:0;width:26px;left:100%;background:var(--gold2);box-shadow:0 0 40px var(--gold2),0 0 0 4px var(--ink)}
+#baLbl1{left:80px;top:1450px}
+#baLbl2{left:80px;top:1450px}
+#baTiger{left:770px;top:1000px;width:260px;transform:rotate(7deg);filter:drop-shadow(0 20px 30px rgba(0,0,0,.35))}
+#baSeal{left:820px;top:380px;width:190px}
+#baStrike{left:66px;top:780px;width:950px;height:22px;background:var(--mar);transform-origin:0 50%;transform:rotate(-8deg) scaleX(0)}
+
+/* ---------- LAG widgets ---------- */
+#nr{left:110px;top:1000px;width:860px;background:#fff;border-radius:20px;box-shadow:0 0 0 4px var(--ink),0 24px 50px rgba(0,0,0,.45);overflow:hidden;color:var(--ink)}
+#nr .t{height:64px;background:#EDE6DA;border-bottom:3px solid var(--ink);display:flex;align-items:center;padding:0 22px;font-family:Mono;font-weight:800;font-size:28px;gap:14px}
+#nr .t b{color:var(--mar)}
+#nr .bd{padding:28px 30px 30px;display:flex;gap:26px;align-items:center}
+#nrSpin{width:84px;height:84px;border-radius:50%;border:11px solid rgba(0,0,0,.12);border-top-color:var(--mar);flex:none}
+#nrTxt{flex:1}
+#nrBig{font-family:DS;font-size:64px;line-height:1}
+#nrBarW{margin-top:16px;height:30px;border-radius:999px;background:#eee;box-shadow:inset 0 0 0 3px var(--ink);overflow:hidden}
+#nrBar{height:100%;width:100%;background:repeating-linear-gradient(45deg,var(--mar) 0 18px,var(--mar2) 18px 36px);transform-origin:0 50%;transform:scaleX(.04)}
+#nrPct{font-family:Mono;font-weight:800;font-size:30px;margin-top:10px;color:#666}
+#nrStamp{right:40px;top:90px;font-family:PF;font-style:italic;font-weight:900;font-size:88px;color:var(--gold);padding:0 26px;border:8px solid var(--gold);border-radius:16px;transform:rotate(-10deg);background:rgba(255,255,255,.96);opacity:0}
+#probBack{top:250px;flex-direction:column;align-items:center}
+#probTxt{font-family:PF;font-weight:900;font-style:italic;font-size:196px;line-height:.9;color:var(--mar);letter-spacing:-8px;text-shadow:0 10px 0 rgba(0,0,0,.18)}
+
+/* ---------- MOBILE ---------- */
+#mob{opacity:0;visibility:hidden}
+#mobBig{top:175px;flex-direction:column;align-items:center}
+#mobBig .a{font-family:PF;font-weight:900;font-style:italic;font-size:300px;line-height:.85;color:var(--mar);letter-spacing:-10px}
+#phone{left:270px;top:500px;width:540px;height:1180px;border-radius:70px;background:#111;box-shadow:0 0 0 6px #2a2522,0 40px 80px rgba(30,22,18,.5);padding:18px}
+#phone .scr{position:absolute;inset:18px;border-radius:54px;overflow:hidden;background:#F5ECDD}
+#phone .scr img{width:100%;display:block}
+#phone .notch{position:absolute;left:50%;top:30px;width:140px;height:38px;margin-left:-70px;border-radius:999px;background:#111;z-index:2}
+.chk{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);font-weight:900;font-size:36px;padding:14px 26px 14px 16px;border-radius:999px;box-shadow:0 0 0 4px var(--ink),0 14px 30px rgba(0,0,0,.25);white-space:nowrap}
+.chk .ok{width:50px;height:50px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center}
+#mobX{left:250px;top:1690px}
+
+/* ---------- UI/UX ---------- */
+#uxBack{top:190px;flex-direction:column;align-items:center}
+#uxTxt{font-family:PF;font-weight:900;font-size:330px;line-height:.85;letter-spacing:-10px;color:var(--gold2);-webkit-text-stroke:6px var(--ink);text-shadow:0 14px 0 rgba(0,0,0,.25)}
+#uxTiger{left:-30px;top:900px;width:300px;transform:rotate(-9deg);filter:drop-shadow(0 20px 30px rgba(0,0,0,.45))}
+#uxSeal{left:830px;top:960px;width:200px}
+
+/* ---------- WINDOWS -> LINUX ---------- */
+#wl{opacity:0;visibility:hidden}
+#winWrap{left:240px;top:480px;width:600px;height:600px}
+#winLogo{position:absolute;inset:0;filter:drop-shadow(0 0 60px rgba(10,116,218,.7))}
+.pane{transform-box:fill-box;transform-origin:50% 50%}
+#crack{position:absolute;inset:0;opacity:0}
+#winTxt{top:1140px;flex-direction:column;align-items:center}
+#winTxt .a{font-family:Mono;font-weight:800;font-size:96px;color:#fff;letter-spacing:4px}
+#winTxt .b{font-family:Mono;font-weight:500;font-size:34px;color:#9fb6cf;margin-top:10px}
+#bsod{background:#0A5AC2;opacity:0}
+#bsod .f{position:absolute;left:90px;top:520px;font-family:M;font-weight:800;font-size:300px;color:#fff;line-height:1}
+#bsod .t{position:absolute;left:96px;top:900px;width:880px;font-family:M;font-weight:800;font-size:56px;color:#fff;line-height:1.2}
+#bsod .p{position:absolute;left:96px;top:1120px;font-family:Mono;font-weight:500;font-size:34px;color:#cfe0ff}
+#tuxWrap{left:290px;top:420px;width:500px;height:592px}
+#tux{width:100%;filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))}
+#linTxt{top:1060px;flex-direction:column;align-items:center}
+#linTxt .a{font-family:PF;font-weight:900;font-style:italic;font-size:260px;line-height:.9;color:var(--gold2);letter-spacing:-6px;-webkit-text-stroke:5px #000;text-shadow:0 12px 0 #000}
+#linTxt .b{font-family:Mono;font-weight:800;font-size:36px;color:#fff;letter-spacing:10px;margin-top:6px}
+.shard{position:absolute;transform-origin:50% 50%}
+
+/* ---------- TERMINAL ---------- */
+#term{left:50px;top:930px;width:980px;height:480px;background:var(--term);border-radius:26px;box-shadow:0 0 0 4px var(--gold),0 30px 60px rgba(0,0,0,.55);color:#EDE3D2;font-family:Mono;overflow:visible}
+#term .tb{height:62px;border-bottom:2px solid #2e2924;display:flex;align-items:center;gap:12px;padding:0 24px}
+#term .tb i{width:16px;height:16px;border-radius:50%;background:#e0584f;display:block}
+#term .tb i:nth-child(2){background:#f1b33b} #term .tb i:nth-child(3){background:#5cc25b}
+#term .tb span{margin-left:16px;font-weight:800;font-size:24px;color:#a89c8c}
+#term .body{padding:20px 30px;font-size:39px;line-height:1.5}
+#term .ln{opacity:0;white-space:nowrap}
+#term .p{color:var(--gold2)} #term .ok{color:#7BE07B} #term .dim{color:#8f8576}
+#tCur{display:inline-block;width:18px;height:36px;background:var(--gold2);vertical-align:-6px;margin-left:4px}
+#termTux{left:760px;top:-215px;width:210px}
+#cd{left:150px;top:640px;width:780px;flex-direction:column;align-items:center;opacity:0}
+#cd .k{font-family:Mono;font-weight:800;font-size:34px;letter-spacing:8px;color:#fff;background:var(--mar);padding:8px 22px;border-radius:999px}
+#cdNum{font-family:Mono;font-weight:800;font-size:124px;color:var(--gold2);letter-spacing:2px;text-shadow:0 8px 0 #000,0 0 40px rgba(255,198,58,.45);-webkit-text-stroke:3px #000;margin-top:8px}
+
+/* ---------- DAY 2 (behind) ---------- */
+#d2Back{top:170px;flex-direction:column;align-items:center}
+#d2Txt{font-variant-numeric:lining-nums;font-family:PF;font-weight:900;font-style:italic;font-size:420px;line-height:.85;letter-spacing:-14px;color:transparent;-webkit-text-stroke:10px var(--gold2);text-shadow:0 0 50px rgba(255,198,58,.35)}
+
+/* ---------- END CARD ---------- */
+#end{opacity:0;visibility:hidden}
+#endTop{top:230px;flex-direction:column;align-items:center}
+#endDay{font-variant-numeric:lining-nums;font-family:PF;font-weight:900;font-style:italic;font-size:330px;line-height:.85;color:var(--mar);letter-spacing:-10px}
+#endOf{font-family:Mono;font-weight:800;font-size:44px;letter-spacing:14px;color:var(--ink);margin-top:44px}
+#dots{left:120px;top:760px;width:840px;display:grid;grid-template-columns:repeat(10,1fr);gap:18px}
+.dt30{width:66px;height:66px;border-radius:50%;border:5px solid var(--ink);background:transparent;display:flex;align-items:center;justify-content:center;font-family:Mono;font-weight:800;font-size:22px;color:var(--ink)}
+.dt30.on{background:var(--gold);}
+#next{left:90px;top:1190px;width:900px;height:250px;background:var(--term);border-radius:28px;box-shadow:0 0 0 4px var(--ink),0 24px 50px rgba(30,22,18,.4);padding:34px 40px;overflow:visible}
+#next .k{font-family:Mono;font-weight:800;font-size:28px;letter-spacing:6px;color:var(--gold2)}
+#next .h{font-family:DS;font-size:84px;color:#fff;line-height:1.05;margin-top:12px}
+#next .h em{font-family:PF;font-weight:900;color:var(--gold2)}
+#endTux{left:690px;top:-160px;width:200px}
+#follow{top:1530px;flex-direction:column;align-items:center}
+#fBtn{display:flex;align-items:center;gap:18px;background:var(--mar);color:#fff;font-weight:900;font-size:52px;padding:22px 46px;border-radius:999px;box-shadow:0 10px 0 #4d0d0d}
+#fHandle{font-family:Mono;font-weight:800;font-size:46px;color:var(--ink);margin-top:26px}
+#hand{left:800px;top:1560px;font-size:110px;opacity:0}
+</style>
+</head>
+<body>
+<!-- ===================== BACK LAYER (sits behind the speaker cut-out) ===================== -->
+<div id="back">
+  <div id="probBack" class="abs cx hide"><div id="probTxt">problems</div></div>
+  <div id="uxBack" class="abs cx hide"><div id="uxTxt">UI/UX</div></div>
+  <div id="d2Back" class="abs cx hide"><div id="d2Txt">Day 2</div></div>
+</div>
+
+<!-- ===================== FRONT LAYER ===================== -->
+<div id="front"><div id="stage">
+  <div id="dim" class="full"></div>
+  <div id="vig" class="full"></div>
+
+  <!-- widgets over face -->
+  <div id="nr" class="abs hide">
+    <div class="t"><span>vajravyuha.in</span><b id="nrTitle">(Not Responding)</b></div>
+    <div class="bd"><div id="nrSpin"></div>
+      <div id="nrTxt"><div id="nrBig">Loading…</div><div id="nrBarW"><div id="nrBar"></div></div><div id="nrPct">4%</div></div></div>
+    <div id="nrStamp" class="abs">fixed</div>
+  </div>
+  <img id="uxTiger" class="abs hide" src="assets/tiger_card.png">
+  <img id="uxSeal" class="abs hide" src="assets/seal.png">
+
+  <div id="term" class="abs hide">
+    <img id="termTux" class="abs" src="assets/tux.png">
+    <div class="tb"><i></i><i></i><i></i><span>claude — linux-migration</span></div>
+    <div class="body">
+      <div class="ln" id="T1"><span class="p">❯</span> claude <span id="tType"></span><span id="tCur"></span></div>
+      <div class="ln" id="T2"><span class="ok">✓</span> backup every file <span class="dim">· safe</span></div>
+      <div class="ln" id="T3"><span class="ok">✓</span> pick a distro <span class="dim">· done</span></div>
+      <div class="ln" id="T4"><span class="ok">✓</span> rebuild dev setup <span class="dim">· planned</span></div>
+      <div class="ln" id="T5"><span class="p">◷</span> switch OS <span class="dim">· in</span> <span id="tCd" class="p">48:00:00</span></div>
+    </div>
+  </div>
+  <div id="cd" class="abs cx"><div class="k">SWITCH IN</div><div id="cdNum">48:00:00</div></div>
+
+  <!-- takeover: BEFORE / AFTER -->
+  <div id="ba" class="full paperbg">
+    <div id="baHead" class="abs cx"><div class="kicker">VAJRAVYUHA.IN</div><div id="baTitle">the <em>glow-up</em></div></div>
+    <div id="baBrowser" class="browser">
+      <div class="bar"><i></i><i></i><i></i><div class="url">vajravyuha.in</div></div>
+      <div class="vp"><div id="baOldCol" style="position:absolute;left:0;top:0;width:100%"><img id="baOldImg" src="assets/old1.jpg" style="position:static;display:block"><img id="baOldImg2" src="assets/old2.jpg" style="position:static;display:block"></div>
+        <div id="baNewWrap" style="background:#F5ECDD"><div id="baNewCol" style="position:absolute;left:0;top:0;width:100%"><img src="assets/new1.jpg" style="position:static;display:block"><img src="assets/new2.jpg" style="position:static;display:block"><img src="assets/new3.jpg" style="position:static;display:block"><img src="assets/new4.jpg" style="position:static;display:block"></div></div>
+        <div id="baWipe"></div>
+      </div>
+    </div>
+    <div id="baStrike" class="abs"></div>
+    <div id="baLbl1" class="lbl m">BEFORE</div>
+    <div id="baLbl2" class="lbl g" style="opacity:0">AFTER ✦</div>
+    <img id="baTiger" class="abs" src="assets/tiger_card.png" style="opacity:0">
+    <img id="baSeal" class="abs" src="assets/seal.png" style="opacity:0">
+  </div>
+
+  <!-- takeover: MOBILE -->
+  <div id="mob" class="full paperbg">
+    <div id="mobBig" class="abs cx"><div class="kicker" style="margin-bottom:10px">NOW LOADS PERFECTLY ON</div><div class="a">mobile</div></div>
+    <div id="phone" class="abs"><div class="scr"><img id="scrImg" src="assets/scr/f_001.jpg"></div><div class="notch"></div></div>
+    <div id="mc1" class="chk" style="left:40px;top:860px"><span class="ok"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="#1E1612" stroke-width="3.5" stroke-linecap="round"/></svg></span>Fast load</div>
+    <div id="mc2" class="chk" style="left:620px;top:1120px"><span class="ok"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="#1E1612" stroke-width="3.5" stroke-linecap="round"/></svg></span>Responsive</div>
+    <div id="mc3" class="chk" style="left:60px;top:1380px"><span class="ok"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="#1E1612" stroke-width="3.5" stroke-linecap="round"/></svg></span>Smooth scroll</div>
+  </div>
+
+  <!-- takeover: WINDOWS -> LINUX (dark) -->
+  <div id="wl" class="full" style="background:radial-gradient(ellipse at 50% 38%,#1b2a3f 0%,#070a10 70%)">
+    <div id="winWrap" class="abs">
+      <svg id="winLogo" viewBox="0 0 600 600">
+        <g id="panes">
+          <polygon class="pane" id="p1" points="60,105 276,74 276,284 60,284" fill="#0A74DA"/>
+          <polygon class="pane" id="p2" points="300,70 540,36 540,284 300,284" fill="#0A74DA"/>
+          <polygon class="pane" id="p3" points="60,308 276,308 276,520 60,490" fill="#0A74DA"/>
+          <polygon class="pane" id="p4" points="300,308 540,308 540,560 300,524" fill="#0A74DA"/>
+        </g>
+      </svg>
+      <svg id="crack" viewBox="0 0 600 600"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M300 300 L250 220 L265 160 L220 90"/><path d="M300 300 L380 250 L430 270 L520 180"/>
+        <path d="M300 300 L330 390 L300 460 L340 560"/><path d="M300 300 L210 350 L150 340 L70 420"/>
+        <path d="M265 160 L300 130"/><path d="M430 270 L470 330"/><path d="M150 340 L130 280"/><path d="M300 460 L250 500"/></g></svg>
+    </div>
+    <div id="winTxt" class="abs cx"><div class="a">WINDOWS</div><div class="b">it was nice knowing you 👋</div></div>
+    <div id="shards" class="full"></div>
+    <div id="tuxWrap" class="abs"><img id="tux" src="assets/tux.png"></div>
+    <div id="linTxt" class="abs cx"><div class="a">Linux</div><div class="b">IN 48 HOURS</div></div>
+  </div>
+  <div id="bsod" class="full"><div class="f">:(</div><div class="t">Windows ran into a problem: the user is leaving.</div><div class="p">0% complete · STOP CODE: SWITCHING_TO_LINUX</div></div>
+
+  <!-- takeover: HOOK -->
+  <div id="hook" class="full paperbg">
+    <div id="hkTop" class="abs cx">
+      <div id="hkDay">DAY 2 / 30 · CLAUDE CODE</div>
+      <div id="hkL1">Claude rebuilt my</div>
+      <div id="hkL2">company website</div>
+      <div id="hkL3">in 1 <span>day</span><div id="hkUnder"></div></div>
+    </div>
+    <div id="hkBrowser" class="browser">
+      <div class="bar"><i></i><i></i><i></i><div class="url" id="hkUrl">vajravyuha.in</div></div>
+      <div class="vp">
+        <div id="hkOld"><img src="assets/old1.jpg"><div id="hkSpin" class="abs"></div><div id="hkLag" class="abs">⚠ PAGE UNRESPONSIVE</div></div>
+        <div id="hkNew"><img src="assets/new1.jpg"></div>
+      </div>
+    </div>
+    <div id="hkSlash" class="abs"></div>
+    <div id="hkLblOld" class="lbl m">OLD · LAGGING</div>
+    <div id="hkLblNew" class="lbl g" style="opacity:0">NEW ✦ 1 DAY LATER</div>
+    <img id="hkSeal" class="abs" src="assets/seal.png" style="opacity:0">
+  </div>
+
+  <!-- END CARD -->
+  <div id="end" class="full paperbg">
+    <div id="endTop" class="abs cx"><div class="kicker">CLAUDE CODE PRO CHALLENGE</div><div id="endDay">Day 2</div><div id="endOf">OF 30 · DONE</div></div>
+    <div id="dots" class="abs"></div>
+    <div id="next" class="abs"><img id="endTux" class="abs" src="assets/tux.png"><div class="k">NEXT EPISODE ▸ DAY 3</div><div class="h">The <em>Linux</em> switch 👀</div></div>
+    <div id="follow" class="abs cx"><div id="fBtn">＋ Follow the journey</div><div id="fHandle">@ascend.of.adi</div></div>
+    <div id="hand" class="abs">👆</div>
+  </div>
+
+  <!-- captions + chrome on top -->
+  <div id="cap"></div>
+  <div id="dayChip" class="abs hide"><span class="dt"></span>DAY 2/30</div>
+  <div id="prog" class="abs"><div id="progF"></div></div>
+
+  <div id="glitch" class="full"></div>
+  <svg id="burst1" class="burst" viewBox="-540 -540 1080 1080"></svg>
+  <svg id="burst2" class="burst" viewBox="-540 -540 1080 1080"></svg>
+  <div id="flashG" class="full"></div>
+  <div id="flash" class="full"></div>
+</div></div>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script src="words.js"></script>
+<script src="timeline.js"></script>
+</body>
+</html>

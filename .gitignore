@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+__pycache__/
+
+# video, audio, images (large and/or personal)
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.m4a
+*.wav
+*.png
+*.jpg
+*.webp
+
+# working output
+an/
+stills/
+frames/
+*.log
+
+# local settings and secrets
+.claude/settings.local.json
+.env*
